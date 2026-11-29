@@ -128,7 +128,7 @@ if st.session_state.elaborate:
             reset()
 
         annotated, a = u.run_img_acquisition(img_rgb, 1, ang_dict, name, exc, model)
-        bar.progress(60, "Elaborazione conclusa")
+        bar.progress(60, "Ancora un attimo...")
         time.sleep(0.8)
         bar.progress(100, "Elaborazione conclusa")
         time.sleep(0.5)
