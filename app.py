@@ -79,18 +79,21 @@ if st.session_state.home:
             st.session_state['name'] = st.text_input("Inserisci il nome del soggetto", placeholder="Soggetto1")
             st.session_state['exc'] = st.text_input("Inserisci il nome dell'esercizio", placeholder="Esercizio1")
 
-    with st.container(border=True):
+    with st.container(border=True, horizontal_alignment="center"):
+        st.write("Seleziona gli angoli articolari da analizzare:")
         col21, col22 = st.columns(2, gap="xxsmall", wrap=False)
         with col21:
-            l_elbow = st.toggle('Angolo di gomito sx')          
-            l_hip = st.toggle('Angolo di anca sx')          
-            l_knee = st.toggle('Angolo di ginocchio sx')
-            l_shoul = st.toggle('Angolo di spalla sx')
+            st.write("**LATO SINISTRO**")
+            l_elbow = st.toggle('Gomito')          
+            l_hip = st.toggle('Anca')          
+            l_knee = st.toggle('Ginocchio')
+            l_shoul = st.toggle('Spalla')
         with col22:
-            r_elbow = st.toggle('Angolo di gomito dx')
-            r_hip = st.toggle('Angolo di anca dx') 
-            r_knee = st.toggle('Angolo di ginocchio dx')
-            r_shoul = st.toggle('Angolo di spalla dx')
+            st.write("**LATO DESTRO**")
+            r_elbow = st.toggle('Gomito')
+            r_hip = st.toggle('Anca') 
+            r_knee = st.toggle('Ginocchio')
+            r_shoul = st.toggle('Spalla')
 
         st.session_state["ang_dict"] = {"gomito dx":r_elbow, "gomito sx":l_elbow, "anca dx":r_hip, "anca sx":l_hip, "ginocchio dx":r_knee, "ginocchio sx":l_knee, "spalla sx":l_shoul, "spalla dx":r_shoul}
 
