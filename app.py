@@ -72,7 +72,7 @@ if st.session_state.home:
         col11, col12 = st.columns([1, 2], gap="large")
         with col11:
             if not st.toggle("Scatta una foto"):
-                st.session_state['acq'] = st.file_uploader('Clicca per selezionare un file', type=["image/*", "video/*", "jpeg", "png", "heic", "heif", "mov"], accept_multiple_files=False)
+                st.session_state['acq'] = st.file_uploader('Clicca per selezionare un file', type=["jpeg", "png", "heic", "heif", "mov"], accept_multiple_files=False)
             else:
                 st.session_state['acq'] = st.camera_input("Inquadra e scatta", resolution="1080p")
         with col12:
