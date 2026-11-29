@@ -323,7 +323,7 @@ def array_to_image_bytes(array, format="PNG"):
 
 def make_table(headers, rows, title_lines=(), scale=0.7, title_scale=0.8, thickness=3, pad=10,
                text_color=(255, 255, 255), title_color=(255, 255, 255), grid_color=(255, 255, 255)):
-    font = cv2.FONT_HERSHEY_DUPLEX
+    font = cv2.FONT_HERSHEY_SIMPLEX
     table = [list(headers)] + [[str(c) for c in r] for r in rows]
     n_rows, n_cols = len(table), len(headers)
 
