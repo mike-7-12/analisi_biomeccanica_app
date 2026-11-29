@@ -5,6 +5,9 @@ import cv2
 import qrcode
 from io import BytesIO
 from datetime import datetime
+from pillow_heif import register_heif_opener
+from PIL import Image, ImageOps
+import time
 
 oggi = datetime.now().strftime("%Y-%m-%d") 
 
@@ -53,12 +56,23 @@ def reset():
 if st.session_state.home:
     st.header("Benvenuto nell'app di analisi della mobilità", divider="green", text_alignment="center", icon=":material/self_improvement:")
     st.markdown("Per iniziare, carica una foto o un video e seleziona quali angoli articolari ti interessano", text_alignment="center")
+    with st.container(border=False, horizontal_alignment="center"):
+        with st.expander("Raccomandazioni", icon=":material/stream:"):
+            st.write("Per una accuratezza maggiore nella rilevazione dei centri articolari e minor tempi di elaborazione, usa alcune accortezze nella registrazione dei video e foto:  \n" \
+            "&emsp;&emsp;-Usa la fotocamera posteriore del telefono  \n"  \
+            "&emsp;&emsp;-Tieni il telefono fermo, alla stessa altezza e distanza a ogni sessione.  \n" \
+            "&emsp;&emsp;-Inquadra il corpo intero, con il movimento perpendicolare alla fotocamera.  \n" \
+            "&emsp;&emsp;-Mantieni sempre lo stesso orientamento (verticale o orizzontale).  \n" \
+            "&emsp;&emsp;-Usa luce uniforme e abiti che contrastino con lo sfondo.  \n" \
+            "&emsp;&emsp;-**iPhone**: *Impostazioni > Fotocamera > Formati > Più compatibile*, video 1080p a 30 fps, no HDR.  \n" \
+            "&emsp;&emsp;-**Android**: *1080p a 30 fps* e HEVC/HEIF disattivato, se disponibile.  \n" \
+            "&emsp;&emsp;-Registra video **brevi di pochi secondi**.")
 
     with st.container(border=True, horizontal=True):
         col11, col12 = st.columns([1, 2], gap="large")
         with col11:
             if not st.toggle("Scatta una foto"):
-                st.session_state['acq'] = st.file_uploader('Clicca per selezionare un file', type=['image', 'video'], accept_multiple_files=False)
+                st.session_state['acq'] = st.file_uploader('Clicca per selezionare un file', type=["image/*", "video/*", "heic", "heif", "mov"], accept_multiple_files=False)
             else:
                 st.session_state['acq'] = st.camera_input("Inquadra e scatta", resolution="1080p")
         with col12:
@@ -86,39 +100,56 @@ if st.session_state.home:
 
 
 if st.session_state.elaborate:
+
     st.header("Visualizzazione risultati", divider="green", text_alignment="center")
+    st.space()
+    bar = st.empty()
+    bar.progress(15, "Elaborazione avviata...")
     acq = st.session_state.acq
     name = st.session_state.name
     exc = st.session_state.exc
     ang_dict = st.session_state.ang_dict
     model = st.session_state.model
+    time.sleep(0.8)
+    bar.progress(35, "Elaborazione in corso...")
 
     if acq is None or model is None:
         st.toast("Carica un file valido")
         reset()    
-    if acq.type[:5] == "image":
-        # 1. Dai byte del file a un array 1D di uint8
-        data = np.frombuffer(st.session_state.acq.getvalue(), dtype=np.uint8)
+    if acq.type[:5] == "image" or acq.type[:11]=="application":
+        register_heif_opener()
 
-        # 2. Decodifica in immagine (array altezza x larghezza x 3, in ordine BGR)
-        img = cv2.imdecode(data, cv2.IMREAD_COLOR)
+        img = Image.open(acq)
+        img = ImageOps.exif_transpose(img).convert("RGB")   # corregge la rotazione e uniforma i canali
+        img_rgb = np.array(img)
+
         if img is None:
             st.error("Impossibile leggere l'immagine: formato non supportato o file corrotto.")
             reset()
 
-        annotated, a = u.run_img_acquisition(img, 1, ang_dict, name, exc, model)
-        st.toast("Elaborazione completata")
+        annotated, a = u.run_img_acquisition(img_rgb, 1, ang_dict, name, exc, model)
+        bar.progress(60, "Elaborazione conclusa")
+        time.sleep(0.8)
+        bar.progress(100, "Elaborazione conclusa")
+        time.sleep(0.5)
+        bar.empty()
+        st.toast("Analisi completata!")
         with st.container(border=True):
-            st.image((cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB)))
+            st.image(annotated)
             for j, ang in a.items():
                 if ang:
                     st.metric(f"Angolo di flessione di {j}", value=f"{ang}°")
         col31, col32 = st.columns(2)
         with col31:
-            st.download_button("Salva l'immagine e gli angoli articolari", data=u.array_to_image_bytes((cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB))), mime="image/png", file_name=f"{name}_{oggi}_{exc}.png", on_click="ignore", type="primary", icon=":material/download:", width="stretch")
+            st.download_button("Salva l'immagine e gli angoli articolari", data=u.array_to_image_bytes(annotated), mime="image/png", file_name=f"{name}_{oggi}_{exc}.png", on_click="ignore", type="primary", icon=":material/download:", width="stretch")
 
     elif acq.type[:5] == "video":
+        bar.progress(50, "Ancora un attimo...")
+        bar.spinner()
         annotated, coords, amax, amin = u.run_video_acquisition(acq, 1, ang_dict, name, exc, model)
+        bar.progress(100, "Elaborazione conclusa")
+        time.sleep(0.5)
+        bar.empty()
         st.toast("Elaborazione completata")
         with st.container(border=True):
             st.video(annotated, autoplay=True, loop=True)
