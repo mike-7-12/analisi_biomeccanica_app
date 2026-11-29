@@ -12,7 +12,7 @@ import time
 oggi = datetime.now().strftime("%Y-%m-%d") 
 
 st.set_page_config(page_title='Mobility Analyzer', layout='centered', page_icon=":material/self_improvement:", initial_sidebar_state="collapsed")
-st.write(st.context.headers)
+
 if "Windows" in st.context.headers["User-Agent"]:
     mimes = ["image/*", "video/*", "heic", "heif", "mov"]
 else:
