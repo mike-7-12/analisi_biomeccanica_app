@@ -12,6 +12,11 @@ import time
 oggi = datetime.now().strftime("%Y-%m-%d") 
 
 st.set_page_config(page_title='Mobility Analyzer', layout='centered', page_icon=":material/self_improvement:", initial_sidebar_state="collapsed")
+st.write(st.context.headers)
+if "Windows" in st.context.headers["User-Agent"]:
+    mimes = ["image/*", "video/*", "heic", "heif", "mov"]
+else:
+    mimes = ["image/*", "video/*"]
 
 with st.sidebar:
 #     def get_internal_ip():
@@ -59,20 +64,20 @@ if st.session_state.home:
     with st.container(border=False, horizontal_alignment="center"):
         with st.expander("Raccomandazioni", icon=":material/stream:"):
             st.write("Per una accuratezza maggiore nella rilevazione dei centri articolari e minor tempi di elaborazione, usa alcune accortezze nella registrazione dei video e foto:  \n" \
-            "&emsp;&emsp;-Usa la fotocamera posteriore del telefono  \n"  \
-            "&emsp;&emsp;-Tieni il telefono fermo, alla stessa altezza e distanza a ogni sessione.  \n" \
-            "&emsp;&emsp;-Inquadra il corpo intero, con il movimento perpendicolare alla fotocamera.  \n" \
-            "&emsp;&emsp;-Mantieni sempre lo stesso orientamento (verticale o orizzontale).  \n" \
-            "&emsp;&emsp;-Usa luce uniforme e abiti che contrastino con lo sfondo.  \n" \
-            "&emsp;&emsp;-**iPhone**: *Impostazioni > Fotocamera > Formati > Più compatibile*, video 1080p a 30 fps, no HDR.  \n" \
-            "&emsp;&emsp;-**Android**: *1080p a 30 fps* e HEVC/HEIF disattivato, se disponibile.  \n" \
-            "&emsp;&emsp;-Registra video **brevi di pochi secondi**.")
+            "-Usa la fotocamera posteriore del telefono  \n"  \
+            "-Tieni il telefono fermo, alla stessa altezza e distanza a ogni sessione.  \n" \
+            "-Inquadra il corpo intero, con il movimento perpendicolare alla fotocamera.  \n" \
+            "-Mantieni sempre lo stesso orientamento (verticale o orizzontale).  \n" \
+            "-Usa luce uniforme e abiti che contrastino con lo sfondo.  \n" \
+            "-**iPhone**: *Impostazioni > Fotocamera > Formati > Più compatibile*, video 1080p a 30 fps, no HDR.  \n" \
+            "-**Android**: *1080p a 30 fps* e HEVC/HEIF disattivato, se disponibile.  \n" \
+            "-Registra video **brevi di pochi secondi**.")
 
     with st.container(border=True, horizontal=True):
         col11, col12 = st.columns([1, 2], gap="large")
         with col11:
             if not st.toggle("Scatta una foto"):
-                st.session_state['acq'] = st.file_uploader('Clicca per selezionare un file', type=["image/*", "video/*"])#, "jpeg", "png", "heic", "heif", "mov"], accept_multiple_files=False)
+                st.session_state['acq'] = st.file_uploader('Clicca per selezionare un file', type=mimes)#, "jpeg", "png", "heic", "heif", "mov"], accept_multiple_files=False)
             else:
                 st.session_state['acq'] = st.camera_input("Inquadra e scatta", resolution="1080p")
         with col12:
