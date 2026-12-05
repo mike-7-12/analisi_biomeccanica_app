@@ -22,6 +22,7 @@ oggi = datetime.now().strftime("%Y-%m-%d")
 
 model_lite_path = Path("pose_landmarker_lite.task")
 model_full_path = Path("pose_landmarker_full.task")
+model_heavy_path = Path("pose_landmarker_heavy.task")
 
 
 BaseOptions = mp.tasks.BaseOptions
@@ -108,8 +109,16 @@ def pad_to_table(img, wt, ht, color=(0, 0, 0)):
 
 def run_img_acquisition(img, save_coords_bool, angl, nome, esercizio, model):
 
+    img = resize_to_hd(img)
+    match model:
+        case "lite":
+            m = model_lite_path
+        case "full":
+            m = model_full_path
+        case "heavy":
+            m = model_heavy_path
     options = PoseLandmarkerOptions(
-    base_options=BaseOptions(model_asset_path=str(model_full_path if model=="full" else model_lite_path)),
+    base_options=BaseOptions(model_asset_path=str(m)),
     running_mode=VisionRunningMode.IMAGE)
 
     a = angl.copy()
@@ -122,10 +131,9 @@ def run_img_acquisition(img, save_coords_bool, angl, nome, esercizio, model):
         pose_landmarker_result = landmarker.detect(mp_image)
         annotated_img = draw_landmarks_on_image(img, pose_landmarker_result)
 
-            
+        coords = []    
         height, width = img.shape[:2]
         if save_coords_bool:
-            coords = []
             if pose_landmarker_result.pose_landmarks:
                 lms = pose_landmarker_result.pose_landmarks[0]  # prima persona rilevata
                 coords = np.array([[int(lm.x * width), int(lm.y * height)] for lm in lms])  # (33, 2)
@@ -151,12 +159,20 @@ def run_img_acquisition(img, save_coords_bool, angl, nome, esercizio, model):
     annotated_img = pad_to_table(annotated_img, wt, ht)
     annotated_img[0:ht, width:width+wt] = tbl
 
-    return annotated_img, a
+    return annotated_img, coords, a
 
 def run_video_acquisition(vid, save_coords_bool, angl, nome, esercizio, model):
 
+    match model:
+        case "lite":
+            m = model_lite_path
+        case "full":
+            m = model_full_path
+        case "heavy":
+            m = model_heavy_path
+            
     options = PoseLandmarkerOptions(
-    base_options=BaseOptions(model_asset_path=str(model_full_path if model=="full" else model_lite_path)),
+    base_options=BaseOptions(model_asset_path=str(m)),
     running_mode=VisionRunningMode.VIDEO)
 
 
@@ -173,7 +189,7 @@ def run_video_acquisition(vid, save_coords_bool, angl, nome, esercizio, model):
         delay_ms = max(1, int(1000 / fps))
 
 
-        frames = []
+        fr = []
         output = []
         amax, amin = angl.copy(), angl.copy()
         amax = {k:0 for k in amax}
@@ -184,6 +200,7 @@ def run_video_acquisition(vid, save_coords_bool, angl, nome, esercizio, model):
             if not ret:
                 break
 
+            frame = resize_to_hd(frame)
             mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=frame)
             timestamp_ms = int(cv2.getTickCount() / cv2.getTickFrequency() * 1000)
             pose_landmarker_result = landmarker.detect_for_video(mp_image, timestamp_ms)
@@ -197,7 +214,7 @@ def run_video_acquisition(vid, save_coords_bool, angl, nome, esercizio, model):
                 else:
                     coords = np.full((33, 2), np.nan)  # frame senza rilevamento
 
-                frames.append(coords)
+                fr.append(coords)
 
             annotated_img = draw_landmarks_on_image(frame, pose_landmarker_result)
             i=0
@@ -246,7 +263,8 @@ def run_video_acquisition(vid, save_coords_bool, angl, nome, esercizio, model):
         with open(out_path, "rb") as f:
             video_bytes = f.read()
         os.remove(out_path)
-        landmarks_3d = np.stack(frames, axis=2)  # (33, 2, n_frames)
+        if save_coords_bool:
+            landmarks_3d = np.stack(fr, axis=2)  # (33, 2, n_frames)
 
 
     return video_bytes, landmarks_3d, amax, amin
@@ -370,6 +388,16 @@ def make_table(headers, rows, title_lines=(), scale=0.7, title_scale=0.8, thickn
         if c < n_cols:
             x += col_w[c]
     return img, W, H
+
+def resize_to_hd(img, long_side=1280):
+    h, w = img.shape[:2]
+    scale = long_side / max(h, w)
+    if scale >= 1:           # già più piccola: non ingrandire
+        return img
+    new_w, new_h = int(round(w * scale)), int(round(h * scale))
+    new_w -= new_w % 2       # dimensioni pari, utili per la codifica H.264
+    new_h -= new_h % 2
+    return cv2.resize(img, (new_w, new_h), interpolation=cv2.INTER_AREA)
 
 #def extract_minmax_frames(annotated_video, max_index, min_index, ):
 

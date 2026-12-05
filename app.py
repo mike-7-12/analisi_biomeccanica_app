@@ -1,7 +1,6 @@
 import streamlit as st
 import utils as u
 import numpy as np
-import cv2
 import qrcode
 from io import BytesIO
 from datetime import datetime
@@ -103,7 +102,7 @@ if st.session_state.home:
         st.session_state["ang_dict"] = {"gomito dx":r_elbow, "gomito sx":l_elbow, "anca dx":r_hip, "anca sx":l_hip, "ginocchio dx":r_knee, "ginocchio sx":l_knee, "spalla sx":l_shoul, "spalla dx":r_shoul}
 
     with st.container(horizontal_alignment="center"):
-        st.session_state["model"] = st.segmented_control("Modello:", ["lite", "full"], selection_mode="single", required=True, help="Scegli lite per maggior velocità e full per maggior precisione", default="lite")
+        st.session_state["model"] = st.segmented_control("Modello:", ["lite", "full", "heavy"], selection_mode="single", required=True, help="Scegli lite per maggior velocità, full o heavy per maggior precisione", default="full")
     st.button("Avvia elaborazione", type="primary", icon=":material/hub:", width="stretch", on_click=run_elab)
 
 
@@ -135,7 +134,7 @@ if st.session_state.elaborate:
             st.error("Impossibile leggere l'immagine: formato non supportato o file corrotto.")
             reset()
 
-        annotated, a = u.run_img_acquisition(img_rgb, 1, ang_dict, name, exc, model)
+        annotated, coords, a = u.run_img_acquisition(img_rgb, 1, ang_dict, name, exc, model)
         bar.progress(60, "Ancora un attimo...")
         time.sleep(0.8)
         bar.progress(100, "Elaborazione conclusa")
@@ -144,9 +143,10 @@ if st.session_state.elaborate:
         st.toast("Analisi completata!")
         with st.container(border=True):
             st.image(annotated)
+            st.write("Angolo di flessione di:")
             for j, ang in a.items():
                 if ang:
-                    st.metric(f"Angolo di flessione di {j}", value=f"{ang}°")
+                    st.metric(f"{j}", value=f"{ang}°", border=True, delta_color="primary")
         col31, col32 = st.columns(2)
         with col31:
             st.download_button("Salva l'immagine e gli angoli articolari", data=u.array_to_image_bytes(annotated), mime="image/png", file_name=f"{name}_{oggi}_{exc}.png", on_click="ignore", type="primary", icon=":material/download:", width="stretch")
@@ -161,10 +161,17 @@ if st.session_state.elaborate:
         st.toast("Elaborazione completata")
         with st.container(border=True):
             st.video(annotated, autoplay=True, loop=True)
+            massimi, minimi = st.columns(2, gap="medium")
+            with massimi:
+                st.write("Angolo massimo di flessione di:")
+            with minimi:
+                st.write("Angolo minimo di flessione di:")
             for j, ang in amax.items():
                 if ang:
-                    st.metric(f"Angolo massimo di flessione di {j}", value=f"{ang}°")
-                    st.metric(f"Angolo minimo di flessione di {j}",  value=f"{amin[j]}°")
+                    with massimi:
+                        st.metric(f"{j}", value=f"{ang}°", border=True)
+                    with minimi:    
+                        st.metric(f"{j}",  value=f"{amin[j]}°", border=True)
         col31, col32 = st.columns(2)
         with col31:
             st.download_button("Salva il video e gli angoli articolari", data=annotated, mime="video/mp4", file_name=f"{name}_{oggi}_{exc}.mp4", on_click="ignore", type="primary", icon=":material/download:", width="stretch")
