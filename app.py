@@ -7,6 +7,7 @@ from datetime import datetime
 from pillow_heif import register_heif_opener
 from PIL import Image, ImageOps
 import time
+import streamlit.components.v1 as components
 
 oggi = datetime.now().strftime("%Y-%m-%d") 
 
@@ -44,11 +45,14 @@ if 'home' not in st.session_state:
     st.session_state.home = True
 if 'elaborate' not in st.session_state:
     st.session_state.elaborate = False
+if 'run_id' not in st.session_state:
+    st.session_state.run_id = 0
 
 def run_elab():
     if st.session_state.acq is not None:
         st.session_state.home = False
         st.session_state.elaborate = True
+        st.session_state.run_id += 1
         
     
 def reset():
@@ -108,6 +112,16 @@ if st.session_state.home:
 
 if st.session_state.elaborate:
 
+    components.html(
+    f"""<!-- run {st.session_state.run_id} -->
+    <script>
+      const doc = window.parent.document;
+      const main = doc.querySelector('[data-testid="stMain"]') || doc.querySelector('section.main');
+      if (main) main.scrollTo({{top: 0}});
+    </script>""",
+    height=0,
+    )
+
     st.header("Visualizzazione risultati", divider="green", text_alignment="center")
     st.space()
     bar = st.empty()
@@ -135,12 +149,12 @@ if st.session_state.elaborate:
             reset()
 
         annotated, coords, a = u.run_img_acquisition(img_rgb, 1, ang_dict, name, exc, model)
-        bar.progress(60, "Ancora un attimo...")
-        time.sleep(0.8)
-        bar.progress(100, "Elaborazione conclusa")
+        bar.progress(60, "Elaborazione in corso...")
         time.sleep(0.5)
+        bar.progress(100, "Elaborazione conclusa")
+        time.sleep(0.3)
         bar.empty()
-        st.toast("Analisi completata!")
+        st.toast("Analisi degli angoli articolari completata!", icon=":material/target_check:")
         with st.container(border=True):
             st.image(annotated)
             st.write("Angolo di flessione di:")
@@ -152,13 +166,14 @@ if st.session_state.elaborate:
             st.download_button("Salva l'immagine e gli angoli articolari", data=u.array_to_image_bytes(annotated), mime="image/png", file_name=f"{name}_{oggi}_{exc}.png", on_click="ignore", type="primary", icon=":material/download:", width="stretch")
 
     elif acq.type[:5] == "video":
-        bar.progress(50, "Ancora un attimo...")
-        bar.spinner()
+        bar.progress(58, "Elaborazione in corso...")
         annotated, coords, amax, amin = u.run_video_acquisition(acq, 1, ang_dict, name, exc, model)
+        bar.progress(80, "Ci siamo quasi...")
+        time.sleep(0.4)
         bar.progress(100, "Elaborazione conclusa")
-        time.sleep(0.5)
+        time.sleep(0.4)
         bar.empty()
-        st.toast("Elaborazione completata")
+        st.toast("Analisi degli angoli articolari completata!", icon=":material/target_check:")
         with st.container(border=True):
             st.video(annotated, autoplay=True, loop=True)
             massimi, minimi = st.columns(2, gap="medium")
